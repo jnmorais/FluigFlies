@@ -104,10 +104,10 @@ $(document).ready(function () {
                 type: "warning",
               })
             } else {
-              verificarCargosRH()
               $("#slt_cargo").val(selected.Cargo)
               $("#rd_escol").val(selected.Escolaridade)
               $("#cargoResp blockquote").text(selected.Autoridade)
+              verificarCargosRH()
               thisModal.remove()
             }
           })
@@ -176,25 +176,42 @@ $(document).ready(function () {
   }
 })
 // VERIFICAR SE CARGO DEVE PASSAR PELO RH
-function verificarCargosRH() {
-  var cargo = $("#slt_cargo").val()
-  var setor = $("#txt_setor_slt").val()
-  switch (cargo + "|" + setor) {
-    case "PEDREIRO DE ACABAMENTO|Assistência Técnica":
-    case "ENCARREGADO ALMOXARIFADO|" + setor:
-    case "ENCARREGADO DE CARPINTEIRO|" + setor:
-    case "ENCARREGADO DE OBRA|" + setor:
-    case "ENCARREGADO DE ACABAMENTO|" + setor:
-    case "ENCARREGADO DE ARMADOR|" + setor:
-    case "ENCARREGADO DE OBRA|" + setor:
-    case "ENCARREGADO DE INSTALAÇÕES|" + setor:
-    case "MESTRE DE OBRA|" + setor:
-      $("#vlr_cargos_rh").val("Sim")
-      break
-    default:
-      $("#vlr_cargos_rh").val("Não")
-      break
+// Manter a regra identica a do processo_admissaoobra.beforeTaskSave.js
+// e a da copia no <script> do formulario_admissaoObra.html (que prevalece sobre esta).
+// cargoInformado (opcional): cargo vindo do evento do zoom, antes de o campo ser atualizado.
+function verificarCargosRH(cargoInformado) {
+  var texto = function (valor) {
+    if ($.isArray(valor)) {
+      valor = valor.length ? valor[0] : ""
+    }
+    return valor == null ? "" : $.trim(String(valor))
   }
+  var cargo =
+    typeof cargoInformado == "string"
+      ? texto(cargoInformado)
+      : texto($("#txt_cargo").val())
+  if (cargo == "") {
+    cargo = texto($("#slt_cargo").val())
+  }
+  var setor = texto($("#txt_setor_slt").val())
+  var atual = $("#vlr_cargos_rh").val()
+  // Sem cargo legivel na tela: preserva o que ja foi calculado
+  if (cargo == "" && (atual == "Sim" || atual == "Não")) {
+    return
+  }
+  var cargosRH = [
+    "ENCARREGADO ALMOXARIFADO",
+    "ENCARREGADO DE CARPINTEIRO",
+    "ENCARREGADO DE OBRA",
+    "ENCARREGADO DE ACABAMENTO",
+    "ENCARREGADO DE ARMADOR",
+    "ENCARREGADO DE INSTALAÇÕES",
+    "MESTRE DE OBRA",
+  ]
+  var passaPeloRH =
+    (cargo == "PEDREIRO DE ACABAMENTO" && setor == "Assistência Técnica") ||
+    $.inArray(cargo, cargosRH) >= 0
+  $("#vlr_cargos_rh").val(passaPeloRH ? "Sim" : "Não")
 }
 // DETECTA ALTERACOES NO ZOOM
 function setSelectedZoomItem(selectedItem) {
